@@ -4,7 +4,7 @@ const box = m => new Promise((ok, no) => { const r = indexedDB.open('look-' + SC
 self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('message', e => { if (e.data === 'new') { now = null; kept.clear(); } });
 const open = async name => {
   const have = kept.get(name); if (have) { kept.delete(name); kept.set(name, have); return have; }
-  const f = now.files[name], get = async k => { const r = await fetch(SCOPE + 'e/' + f[0]).catch(() => null); if (r && r.ok) return r; if (!k) throw new Error('net'); await new Promise(w => setTimeout(w, 500)); return get(k - 1); }, r = await get(2); const d = await r.arrayBuffer(), b = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, now.key, d.slice(12));
+  const f = now.files[name], r = await fetch(SCOPE + 'e/' + f[0]); if (!r.ok) throw new Error('net'); const d = await r.arrayBuffer(), b = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, now.key, d.slice(12));
   kept.set(name, b); let sum = 0; for (const x of kept.values()) sum += x.byteLength; for (const [k, x] of kept) { if (sum < 5e7 || k === name) break; kept.delete(k); sum -= x.byteLength; } return b;
 };
 self.addEventListener('fetch', e => {
