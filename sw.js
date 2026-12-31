@@ -10,7 +10,7 @@ const open = async name => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (u.origin !== location.origin || !u.pathname.startsWith(ROOT)) return;
   e.respondWith((async () => {
-    now ||= await box(); if (!now) return e.request.mode === 'navigate' ? Response.redirect(SCOPE, 302) : new Response('', { status: 403 });
+    now ||= await box(); if (now && e.request.mode === 'navigate') { const v = await fetch(SCOPE + 'n.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''); if (v && v.trim() !== now.ver) return Response.redirect(SCOPE + '?new', 302); } if (!now) return e.request.mode === 'navigate' ? Response.redirect(SCOPE, 302) : new Response('', { status: 403 });
     let n = decodeURIComponent(u.pathname.slice(ROOT.length)); if (!n || n.endsWith('/')) n += 'index.html'; const f = now.files[n]; if (!f) return new Response('', { status: 404 });
     try {
       const b = await open(n), size = b.byteLength, h = { 'content-type': f[1], 'accept-ranges': 'bytes', 'cache-control': 'no-store' }, g = /^bytes=(\d*)-(\d*)$/.exec(e.request.headers.get('range') || '');

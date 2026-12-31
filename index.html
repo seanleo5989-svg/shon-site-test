@@ -16,12 +16,13 @@ button{width:100%;height:58px;margin-top:14px;border:0;border-radius:16px;backgr
   try { if (secret) localStorage.setItem(S, secret); else secret = localStorage.getItem(S) || ''; } catch (x) { }
   if (!/^[0-9a-f]{32}$/.test(secret)) { say('הקישור לא שלם. בקשו אותו שוב, ולחצו עליו מתוך ההודעה.'); $('b').disabled = true; }
   else if (!('serviceWorker' in navigator) || !window.indexedDB) { say('הדפדפן הזה לא יכול לפתוח את הדף. פתחו את הקישור בכרום או בספארי, לא בגלישה פרטית.'); $('b').disabled = true; }
+  if (location.search === '?new' && !$('b').disabled) say('יש גרסה חדשה של האתר. כותבים את הקוד שוב, וממשיכים.');
   $('f').addEventListener('submit', async e => { e.preventDefault(); if ($('b').disabled) return; $('b').disabled = true; say('פותחים.'); let step = 'net';
     try {
       const r = await fetch('m.bin', { cache: 'no-store' }); if (!r.ok) throw 0; const d = await r.arrayBuffer(); step = 'code';
       const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret + ':' + $('c').value.trim()), 'PBKDF2', false, ['deriveKey']), key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: d.slice(0, 16), iterations: 300000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       const files = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(16, 28) }, key, d.slice(28)))); step = 'sw';
-      await box({ key, files }); const g = await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }), w = g.active || g.waiting || g.installing;
+      const ver = (await fetch('n.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => '')).trim(); await box({ key, files, ver }); const g = await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }), w = g.active || g.waiting || g.installing;
       if (w.state !== 'activated') await new Promise((ok, no) => { w.addEventListener('statechange', () => w.state === 'activated' ? ok() : w.state === 'redundant' && no()); setTimeout(no, 15000); }); g.active.postMessage('new'); location.href = 'v/';
     } catch (x) { $('b').disabled = false; say({ net: 'אין חיבור לאינטרנט. נסו שוב.', code: 'הקוד לא נכון. נסו שוב.', sw: 'הדפדפן הזה לא הצליח לפתוח את הדף. פתחו את הקישור בכרום או בספארי, לא בגלישה פרטית.' }[step]); if (step === 'code') $('c').select(); }
   });
